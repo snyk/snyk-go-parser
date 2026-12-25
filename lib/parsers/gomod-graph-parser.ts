@@ -2,8 +2,10 @@ import * as semver from '@snyk/go-semver';
 import { DepGraphBuilder, DepGraph } from '@snyk/dep-graph';
 import { DEFAULT_INITIAL_VERSION } from '../types';
 
-// Modules can be of shape `modules/snyk/inner/v2` or `modules/snyk/v2/inner`
-const GO_SEMVER_PREFIXED_MODULES_REGEX = /(.*)\/v[0-9]+(.*)/;
+// Modules can be of shape `modules/snyk/inner/v2` or `modules/snyk/v2/inner`.
+// The lookahead requires a standalone major-version segment, so ordinary
+// segments such as `v8go` or `v2fly` are left alone.
+const GO_SEMVER_PREFIXED_MODULES_REGEX = /(.*)\/v[0-9]+(?=\/|$)(.*)/;
 const GO_MODULES = 'gomodules';
 
 interface Package {
