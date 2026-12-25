@@ -70,6 +70,22 @@ describe('basic gomodgraph parsing', () => {
     ]);
   });
 
+  it('does not strip v-prefixed ordinary path segments', () => {
+    const input = format(`
+      com.example/app rogchap.com/v8go@v0.9.0
+      com.example/app github.com/v2fly/ss-bloomring@v0.0.0-20210312155135-28617310f63e
+    `);
+    const depGraph = parseGoModGraph(input, 'com.example/app');
+    expect(depGraph.getPkgs()).toEqual([
+      { name: 'com.example/app', version: '0.0.0' },
+      { name: 'rogchap.com/v8go', version: 'v0.9.0' },
+      {
+        name: 'github.com/v2fly/ss-bloomring',
+        version: 'v0.0.0-20210312155135-28617310f63e',
+      },
+    ]);
+  });
+
   it('returns package dependencies', () => {
     const input = format(`
       com.example/app github.com/example/a@v1.0.0
