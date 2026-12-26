@@ -16,11 +16,15 @@ export function parseGoModRelativeManifestReplaces(
     }
 
     if (inReplaceBlock) {
-      if (line === ')') {
-        inReplaceBlock = false;
-        continue;
+      const tokens = tokenize(line);
+      const closes = tokens[tokens.length - 1] === ')';
+      if (closes) {
+        tokens.pop();
       }
-      collectRelativePath(tokenize(line), result);
+      collectRelativePath(tokens, result);
+      if (closes) {
+        inReplaceBlock = false;
+      }
       continue;
     }
 
@@ -31,7 +35,20 @@ export function parseGoModRelativeManifestReplaces(
 
     const match = /^replace\s+(.+)$/.exec(line);
     if (match) {
-      collectRelativePath(tokenize(match[1]), result);
+      const tokens = tokenize(match[1]);
+      if (tokens[0] === '(') {
+        tokens.shift();
+        const closes = tokens[tokens.length - 1] === ')';
+        if (closes) {
+          tokens.pop();
+        }
+        collectRelativePath(tokens, result);
+        if (!closes) {
+          inReplaceBlock = true;
+        }
+      } else {
+        collectRelativePath(tokens, result);
+      }
     }
   }
   return result;
@@ -83,7 +100,10 @@ function tokenize(input: string): string[] {
     if (i >= input.length) {
       break;
     }
-    if (input[i] === '"' || input[i] === '`') {
+    if (input[i] === '(' || input[i] === ')') {
+      tokens.push(input[i]);
+      i++;
+    } else if (input[i] === '"' || input[i] === '`') {
       const quote = input[i];
       let token = '';
       i++;
@@ -109,7 +129,12 @@ function tokenize(input: string): string[] {
       tokens.push(token);
     } else {
       let token = '';
-      while (i < input.length && !/\s/.test(input[i])) {
+      while (
+        i < input.length &&
+        !/\s/.test(input[i]) &&
+        input[i] !== '(' &&
+        input[i] !== ')'
+      ) {
         token += input[i];
         i++;
       }
