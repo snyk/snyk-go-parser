@@ -18,6 +18,21 @@ describe('go mod suite', () => {
   });
 
   it.each([
+    ['replace example.com/a\t=>\t../a', ['../a']],
+    ['replace example.com/a  =>  ../a', ['../a']],
+    ['replace example.com/a => "../a b"', ['../a b']],
+    ['replace "example.com/a" => "../a"', ['../a']],
+    ['replace (\n  example.com/a => ../a\n  example.com/b => ./b\n)', ['../a', './b']],
+    ['// replace example.com/z => ../z\nrequire example.com/x v1.0.0', []],
+    ['replace example.com/a v1.0.0 => ../a v1.0.0', ['../a']],
+    ['replace (\n  example.com/a => ../a)\nreplace example.com/b => ../b', ['../a', '../b']],
+    ['replace (example.com/a => ../a)', ['../a']],
+  ])('parses relative replace directive %#', (body, expected) => {
+    const mod = `module example.com/app\n\ngo 1.22\n\n${body}\n`;
+    expect(parseGoModRelativeManifestReplaces(mod)).toEqual(expected);
+  });
+
+  it.each([
     {
       fixtureFolderName: 'big',
       expectedVersion: '1.12',
